@@ -263,7 +263,9 @@ def identify_category_multi(text):
 
     # DDR5 RAM (must come before HDD/SSD to avoid false matches)
     if "ddr5" in t or "ddr 5" in t:
-        cap = re.search(r'(\d+)\s*GB', t)
+        cap = re.search(r'(\d+)\s*GB', t, re.IGNORECASE)
+        if not cap:
+            cap = re.search(r'(\d+)\s*G\b', t, re.IGNORECASE)
         if cap:
             gb = int(cap.group(1))
             if gb >= 64: return "64gb_ddr5", False, f"{gb}gb ddr5"
@@ -276,7 +278,7 @@ def identify_category_multi(text):
     if any(w in t for w in ["hdd", "hard disk", "internal hard", "surveillance"]):
         if "nas" in t: return "nas_hdd", False, "nas hdd"
         if "surveillance" in t: return "surveillance_hdd", False, "surveillance hdd"
-        cap = re.search(r'(\d+)\s*T', t)
+        cap = re.search(r'(\d+)\s*T', t, re.IGNORECASE)
         if cap:
             size = int(cap.group(1))
             if size >= 8: return "8tb_hdd", False, f"{size}tb hdd"
@@ -305,7 +307,19 @@ def identify_category_multi(text):
     if "ssd" in t or "solid state" in t:
         return "nvme_ssd", False, "ssd"
 
-    # If nothing matched but we know it's a part query, treat generically
+    # Heuristic SSD catch for titles like "Samsung 980 PRO 1TB" (no 'ssd' keyword)
+    if any(brand in t for brand in ["samsung 980", "samsung 990", "wd black", "wd blue", "crucial p3", "crucial p5", "kingston nv2", "seagate firecuda"]):
+        return "nvme_ssd", False, "known ssd model"
+
+    # If nothing matched but we have a storage-only listing (capacity hint)
+    cap_tb = re.search(r'(\d+\.?\d*)\s*TB', t, re.IGNORECASE)
+    cap_gb = re.search(r'(\d+\.?\d*)\s*GB', t, re.IGNORECASE)
+    if cap_tb or cap_gb:
+        if any(w in t for w in ["nas", "surveillance", "red", "purple", "ironwolf", "exos"]):
+            return "nas_hdd", False, "nas hdd"
+        if any(w in t for w in ["nvme", "m.2", "pcie", "ssd", "solid state"]):
+            return "nvme_ssd", False, "inferred storage"
+        return "nvme_ssd", False, "inferred storage"
     return "pc_bundle", False, "unknown part"
 
 
