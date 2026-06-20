@@ -643,7 +643,7 @@ def run():
 
 ## 📋 All Deals (newest first → highest score)
 
-| # | Tag | Score | Status | Recency | Category | Price | Real Price | Description | Seller | Since | Trust | Link |
+| # | Tag | Score | Status | Recency | Category | Price | MSRP Range | Title | Seller | Since | Trust | Link |
 |---|-----|-------|--------|---------|----------|-------|------------|-------------|--------|-------|-------|------|
 """
 
@@ -660,16 +660,18 @@ def run():
             elif price_val >= 80000: price_color = f"🟢 {d['price_fmt']}"
             elif price_val >= 20000: price_color = f"🔵 {d['price_fmt']}"
             else: price_color = f"🟡 {d['price_fmt']}"
-            desc_short = d["desc"][:70].replace("|", "/") if d["desc"] else "—"
+            title_short = d["title"][:70].replace("|", "/") if d.get("title") else "—"
             seller = d["uname"][:20] if d["uname"] else "?"
             kyc_badge = " ✓" if d.get("kyc") else ""
             elite_badge = " ⭐" if d.get("elite") else ""
             partner = " 🏪" if d.get("utype") == "Business" else ""
             since = d["ujoin"] if d["ujoin"] and d["ujoin"] != "hidden" else "—"
             trust = f"{d['utrust']}/100"
+            low, high = get_msrp_lookup(d["category"])
+            msrp_range = f"Rs.{low:,}–Rs.{high:,}" if high > 0 else "—"
             summary += (
                 f"| {i} | {tag} | {score_badge} | {leg} | {rec} | {d['category']} | "
-                f"{price_color} | {d['real_price_fmt']} | {desc_short} | "
+                f"{price_color} | {msrp_range} | {title_short} | "
                 f"{seller}{kyc_badge}{elite_badge}{partner} | {since} | {trust} | "
                 f"[{d['url'][:40]}...]({d['url']}) |\n"
             )
